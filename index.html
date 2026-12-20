@@ -52,6 +52,8 @@ body{background:#fff;color:#000}
 main{padding:0}
 }
 </style>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 <main>
@@ -65,7 +67,7 @@ main{padding:0}
 <li>Vale 50 pontos: cada pergunta de verdadeiro ou falso vale meio ponto e as outras valem 1.</li>
 <li>São 60 perguntas. Faz um tema de cada vez ao longo das duas semanas.</li>
 <li>As respostas ficam guardadas só neste telemóvel e neste navegador. Se mudares de telemóvel, perdes as respostas. O professor não as recebe: só recebe a folha de resultado.</li>
-<li>No fim, toca em Guardar tarefa, imprime a folha (ou tira capturas de ecrã), cola o desenho, pede ao encarregado de educação que assine e entrega ao professor quando as aulas começarem.</li>
+<li>No fim, toca em Guardar tarefa e guarda a folha como PDF ou imprime-a. Se a imprimires, cola o desenho e pede ao encarregado de educação que assine. Entrega ao professor quando as aulas começarem.</li>
 <li>Abre o link no Chrome ou no Safari, e não dentro do WhatsApp ou de outra aplicação: aí as respostas guardadas e a impressão nem sempre funcionam. Usa sempre o mesmo navegador, porque cada um guarda as respostas à parte.</li>
 <li>Se o telemóvel for partilhado, toca em Limpar respostas antes de outro aluno começar.</li>
 </ul></aside>
@@ -198,6 +200,25 @@ document.querySelectorAll('input[type=radio]').forEach(function(r){r.checked=fal
 document.querySelectorAll('select').forEach(function(x){x.value=''});
 document.getElementById('nome').value='';document.getElementById('turma').value='';document.getElementById('classe').value='6.ª';document.getElementById('home').checked=false;
 b.dataset.s='';b.textContent='Limpar respostas';window.scrollTo(0,0)}
+function prev(c){var o=document.getElementById('prev');if(o)o.remove();var d=mk('div','noprint');d.id='prev';d.appendChild(mk('p','help','Se a imagem não descarregou, mantém o dedo (ou clica com o botão direito) sobre ela e escolhe Guardar imagem.'));var im=new Image();im.src=c.toDataURL('image/png');im.alt='Folha de resultado';im.style.cssText='width:100%;border:1px solid var(--line);border-radius:10px';d.appendChild(im);document.getElementById('sheetwrap').appendChild(d)}
+function exp(card,nome,tipo,btn){
+var t0=btn.textContent;btn.textContent='A preparar...';btn.disabled=true;
+var root=document.documentElement,old=root.getAttribute('data-theme');root.setAttribute('data-theme','light');
+var done=function(){if(old===null)root.removeAttribute('data-theme');else root.setAttribute('data-theme',old);btn.textContent=t0;btn.disabled=false};
+var fail=function(){done();btn.textContent='Não deu. Tenta outra vez';setTimeout(function(){btn.textContent=t0},2500)};
+if(typeof html2canvas==='undefined'||(tipo==='pdf'&&!window.jspdf)){fail();return}
+var nm=nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_');
+html2canvas(card,{scale:2,backgroundColor:'#ffffff'}).then(function(c){
+done();
+if(tipo==='png'){
+var a=document.createElement('a');a.download='folha-resultado-'+nm+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();prev(c);
+}else{
+var J=window.jspdf.jsPDF,d=new J('p','mm','a4'),W=190,pw=c.width,ph=Math.floor(277*pw/W),y=0,first=true;
+while(y<c.height){var h=Math.min(ph,c.height-y),s=document.createElement('canvas');s.width=pw;s.height=h;s.getContext('2d').drawImage(c,0,y,pw,h,0,0,pw,h);if(!first)d.addPage();d.addImage(s.toDataURL('image/jpeg',0.92),'JPEG',10,10,W,h*W/pw);first=false;y+=h}
+d.save('folha-resultado-'+nm+'.pdf');
+}
+}).catch(fail);
+}
 function pt(q){return q.k==='tf'?0.5:1}
 function shown(q,v){return q.k==='tf'?(v==='v'?'Verdadeiro':'Falso'):q.o[+v]}
 function code(s){var h=7;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))%2176782336}return h.toString(36).toUpperCase().padStart(6,'0')}
@@ -243,11 +264,13 @@ card.appendChild(mk('small','','Código de verificação: '+code(seq)));
 card.appendChild(mk('div','sign'));
 card.appendChild(mk('small','','Assinatura do encarregado de educação'));
 w.appendChild(card);
-w.appendChild(mk('p','help noprint','Toca em Imprimir folha (ou escolhe Guardar em PDF na janela que abrir). Se não conseguires imprimir, tira capturas de ecrã desta folha. Cola o desenho e entrega ao professor quando as aulas começarem.'));
-var pb=mk('button','noprint','Imprimir folha');pb.style.marginRight='10px';pb.onclick=function(){window.print()};w.appendChild(pb);
+w.appendChild(mk('p','help noprint','Guarda a folha como PDF ou imprime-a. Se nenhuma das duas funcionar, tira capturas de ecrã. Entrega ao professor quando as aulas começarem, com o desenho colado se a imprimiste.'));
+var bar=mk('div','noprint');bar.style.cssText='display:flex;gap:10px;flex-wrap:wrap';
+var pb=mk('button','noprint','Imprimir folha');pb.onclick=function(){window.print()};bar.appendChild(pb);
+var bp=mk('button','noprint','Guardar como PDF');bp.onclick=function(){exp(card,nome,'pdf',bp)};bar.appendChild(bp);
 var b=mk('button','alt noprint','Voltar e refazer');
 b.onclick=function(){w.innerHTML='';document.getElementById('work').style.display='block';window.scrollTo(0,0)};
-w.appendChild(b);
+bar.appendChild(b);w.appendChild(bar);
 window.scrollTo(0,0);
 }
 build();ld();
