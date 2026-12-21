@@ -176,6 +176,8 @@ d.appendChild(sl);
 d.appendChild(mk('span','',q.p));
 var g=mk('div');g.setAttribute('role','radiogroup');g.setAttribute('aria-label',q.p);
 var labs=q.k==='tf'?['Verdadeiro','Falso']:q.o,vals=q.k==='tf'?['v','f']:q.o.map(function(x,i){return String(i)});
+var rot=q.k==='tf'?0:+'120201021210012'[(qi+si*4)%15]%labs.length;
+labs=labs.slice(rot).concat(labs.slice(0,rot));vals=vals.slice(rot).concat(vals.slice(0,rot));
 labs.forEach(function(x,i){
 var lb=mk('label','opt'),r=document.createElement('input');
 r.type='radio';r.name='r'+id;r.value=vals[i];lb.appendChild(r);lb.appendChild(document.createTextNode(x));g.appendChild(lb);
